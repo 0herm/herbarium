@@ -3,3 +3,8 @@ target/
 
 # env files
 .env*
+
+dist/
+node_modules/
+static/style.css
+.wrangler

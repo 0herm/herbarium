@@ -13,12 +13,8 @@
         <svg class="h-4 w-4"><use href="#icon-chevron-right"/></svg>
         <span class="text-foreground font-medium">Oppskrifter</span>
       </nav>
-      <h1 class="text-2xl sm:text-4xl font-bold text-foreground">
-        {% if !search.is_empty() %}Søkeresultater for "{{ search }}"{% else %}Alle oppskrifter{% endif %}
-      </h1>
-      {% if total_items > 0 %}
-      <p class="text-muted-foreground mt-1.5 sm:mt-2 text-sm sm:text-base">{{ total_items }} oppskrift{% if total_items != 1 %}er{% endif %} funnet</p>
-      {% endif %}
+      <h1 id="recipes-heading" class="text-2xl sm:text-4xl font-bold text-foreground">Alle oppskrifter</h1>
+      <p id="recipes-count" class="text-muted-foreground mt-1.5 sm:mt-2 text-sm sm:text-base">{{ recipes.len() }} oppskrifter funnet</p>
     </div>
 
     <div class="flex flex-col lg:flex-row gap-8">
@@ -48,8 +44,7 @@
       </aside>
 
       <div class="flex-1 min-w-0">
-        {% if recipes.is_empty() %}
-        <div class="flex flex-col items-center justify-center py-20 px-4">
+        <div id="recipes-empty" class="flex flex-col items-center justify-center py-20 px-4" hidden>
           <div class="p-4 rounded-full bg-muted/50 mb-4">
             <svg class="h-8 w-8 text-muted-foreground"><use href="#icon-search"/></svg>
           </div>
@@ -57,49 +52,54 @@
           <p class="text-muted-foreground text-center max-w-md">Ingen oppskrifter funnet</p>
           <a href="/recipes" class="mt-6 text-primary hover:text-primary/80 font-medium transition-colors">Se alle oppskrifter</a>
         </div>
-        {% else %}
-        <div class="space-y-8">
-          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-6">
-            {% for recipe in recipes %}
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-6">
+          {% for recipe in recipes %}
+          <div class="contents" data-recipe data-title="{{ recipe.title|lower }}" data-category="{{ recipe.category }}"
+            data-duration="{{ recipe.duration }}" data-favorite="{{ recipe.favorite }}">
             {% call cards::recipe_card(recipe) %}
-            {% endfor %}
           </div>
-
-          {% if total_pages > 1 %}
-          <nav class="flex items-center justify-center gap-2 pt-8">
-            {% if let Some(url) = prev_url.as_ref() %}
-            <a href="{{ url }}" class="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-sm font-medium hover:bg-accent transition-colors">
-              <svg class="h-4 w-4"><use href="#icon-chevron-left"/></svg>
-              Forrige
-            </a>
-            {% endif %}
-            {% for pg in page_urls %}
-            <a href="{{ pg.url }}"
-              class="inline-flex items-center justify-center w-10 h-10 rounded-lg text-sm font-medium transition-colors {% if pg.active %}bg-primary text-primary-foreground{% else %}hover:bg-accent{% endif %}">
-              {{ pg.page }}
-            </a>
-            {% endfor %}
-            {% if has_more_pages %}
-            <span class="flex items-center justify-center w-10 h-10 text-muted-foreground">
-              <svg class="h-4 w-4"><use href="#icon-ellipsis"/></svg>
-            </span>
-            <a href="{{ last_page_url }}"
-              class="inline-flex items-center justify-center w-10 h-10 rounded-lg text-sm font-medium hover:bg-accent transition-colors">
-              {{ total_pages }}
-            </a>
-            {% endif %}
-            {% if let Some(url) = next_url.as_ref() %}
-            <a href="{{ url }}" class="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-sm font-medium hover:bg-accent transition-colors">
-              Neste
-              <svg class="h-4 w-4"><use href="#icon-chevron-right"/></svg>
-            </a>
-            {% endif %}
-          </nav>
-          {% endif %}
+          {% endfor %}
         </div>
-        {% endif %}
       </div>
     </div>
   </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var params = new URLSearchParams(location.search);
+    var q = params.get('q') || '';
+    var kw = q.toLowerCase();
+    var category = params.get('category') || '';
+    var duration = parseInt(params.get('duration')) || 255;
+    var favorite = params.get('favorite') === 'true';
+
+    var shown = 0;
+    document.querySelectorAll('[data-recipe]').forEach(function (el) {
+      var d = el.dataset;
+      var match = d.title.includes(kw)
+        && (!category || d.category === category)
+        && (duration >= 255 || parseInt(d.duration) <= duration)
+        && (!favorite || d.favorite === 'true');
+      el.hidden = !match;
+      if (match) shown++;
+    });
+
+    if (q) document.getElementById('recipes-heading').textContent = 'Søkeresultater for "' + q + '"';
+    var count = document.getElementById('recipes-count');
+    count.textContent = shown + ' oppskrift' + (shown === 1 ? '' : 'er') + ' funnet';
+    count.hidden = shown === 0;
+    document.getElementById('recipes-empty').hidden = shown > 0;
+
+    document.querySelectorAll('input[name="q"]').forEach(function (el) { el.value = q; });
+    document.querySelectorAll('input[name="category"]').forEach(function (el) { el.checked = el.value === category; });
+    document.querySelectorAll('input[name="favorite"]').forEach(function (el) { el.checked = favorite; });
+    document.querySelectorAll('input[name="duration"]').forEach(function (el) {
+      el.value = duration;
+      window.updateDurationLabel(el);
+    });
+  })();
+</script>
 {% endblock %}

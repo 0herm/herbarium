@@ -40,7 +40,6 @@ pub struct RecipeSummary {
     pub category: String,
     pub duration: u32,
     pub quantity: String,
-    pub published: bool,
     pub favorite: bool,
 }
 
@@ -53,7 +52,6 @@ impl Recipe {
             category: self.category.clone(),
             duration: self.duration,
             quantity: self.quantity.clone(),
-            published: self.published,
             favorite: self.favorite,
         }
     }

@@ -20,7 +20,7 @@ pub fn parse_cook_file(content: &str, slug: &str) -> Recipe {
     let r = match result.output() {
         Some(r) => r,
         None => {
-            tracing::warn!("failed to parse recipe '{slug}'; using stub");
+            eprintln!("warning: failed to parse recipe '{slug}'; using stub");
             return Recipe {
                 id: slug.to_string(),
                 title: slug_to_title(slug),
@@ -169,19 +169,12 @@ pub fn parse_cook_file(content: &str, slug: &str) -> Recipe {
     }
 }
 
-pub async fn load_all_recipes(dir: &Path) -> Vec<Recipe> {
-    let mut read_dir = match tokio::fs::read_dir(dir).await {
-        Ok(d) => d,
-        Err(e) => {
-            tracing::error!("failed to read recipes dir {}: {e}", dir.display());
-            return Vec::new();
-        }
-    };
-
+pub fn load_all_recipes(dir: &Path) -> std::io::Result<Vec<Recipe>> {
     let mut slugs: Vec<String> = Vec::new();
-    while let Ok(Some(entry)) = read_dir.next_entry().await {
+    for entry in std::fs::read_dir(dir)? {
+        let entry = entry?;
         let name = entry.file_name().to_string_lossy().into_owned();
-        if !name.starts_with('.') && entry.file_type().await.map(|t| t.is_dir()).unwrap_or(false) {
+        if !name.starts_with('.') && entry.file_type()?.is_dir() {
             slugs.push(name);
         }
     }
@@ -190,10 +183,10 @@ pub async fn load_all_recipes(dir: &Path) -> Vec<Recipe> {
     let mut recipes = Vec::new();
     for slug in slugs {
         let recipe_path = dir.join(&slug).join("recipe.cook");
-        match tokio::fs::read_to_string(&recipe_path).await {
+        match std::fs::read_to_string(&recipe_path) {
             Ok(content) => recipes.push(parse_cook_file(&content, &slug)),
-            Err(e) => tracing::warn!("skipping '{slug}': cannot read {}: {e}", recipe_path.display()),
+            Err(e) => eprintln!("warning: skipping '{slug}': cannot read {}: {e}", recipe_path.display()),
         }
     }
-    recipes
+    Ok(recipes)
 }
