@@ -7,12 +7,26 @@ pub fn difficulty(s: &str) -> askama::Result<String> {
     }.to_string())
 }
 
+pub fn category(s: &str) -> askama::Result<String> {
+    Ok(match s {
+        "dinner" => "Middag",
+        "baking" => "Bakst",
+        "drink" => "Drikke",
+        "dessert" => "Dessert",
+        other => return Ok(other.to_string()),
+    }.to_string())
+}
+
+pub fn servings(s: &str) -> askama::Result<String> {
+    Ok(if s.parse::<f64>().is_ok() { format!("{s} porsjoner") } else { s.to_string() })
+}
+
 pub fn time_short(minutes: &u32) -> askama::Result<String> {
     let h = minutes / 60;
     let m = minutes % 60;
     let mut parts = Vec::new();
-    if h > 0 { parts.push(format!("{}t", h)); }
-    if m > 0 { parts.push(format!("{}min", m)); }
+    if h > 0 { parts.push(format!("{} t", h)); }
+    if m > 0 { parts.push(format!("{} min", m)); }
     Ok(if parts.is_empty() { "-".to_string() } else { parts.join(" ") })
 }
 

@@ -22,6 +22,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         return Err(format!("no published recipes in {}", recipes_dir.display()).into());
     }
     recipes.sort_by(|a, b| b.date_created.cmp(&a.date_created));
+    for r in &mut recipes {
+        r.has_cover = recipes_dir.join(&r.id).join("cover.webp").is_file();
+    }
 
     if out.exists() {
         fs::remove_dir_all(out)?;
@@ -39,9 +42,8 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     for recipe in &recipes {
         fs::write(out.join("recipe").join(format!("{}.html", recipe.id)), routes::recipe_page(recipe)?)?;
-        let cover = recipes_dir.join(&recipe.id).join("cover.webp");
-        if cover.is_file() {
-            fs::copy(cover, out.join("covers").join(format!("{}.webp", recipe.id)))?;
+        if recipe.has_cover {
+            fs::copy(recipes_dir.join(&recipe.id).join("cover.webp"), out.join("covers").join(format!("{}.webp", recipe.id)))?;
         }
     }
 

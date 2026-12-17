@@ -100,11 +100,18 @@ pub fn parse_cook_file(content: &str, slug: &str) -> Recipe {
                                 let ing = &r.ingredients[*index];
                                 text.push_str(&ing.display_name());
                                 if seen_ing.insert(*index) {
-                                    let qty = ing.quantity.as_ref()
-                                        .map(|q| q.to_string())
-                                        .unwrap_or_default();
+                                    let q = ing.quantity.as_ref();
+                                    use cooklang::quantity::Value;
+                                    let (amount, amount_end) = match q.map(|q| q.value()) {
+                                        Some(Value::Number(n)) => (n.value(), 0.0),
+                                        Some(Value::Range { start, end }) => (start.value(), end.value()),
+                                        _ => (0.0, 0.0),
+                                    };
                                     sec_ings.push(IngredientProps {
-                                        quantity: qty,
+                                        quantity: q.map(|q| q.to_string()).unwrap_or_default(),
+                                        amount,
+                                        amount_end,
+                                        unit: q.and_then(|q| q.unit()).unwrap_or_default().to_string(),
                                         ingredient: ing.display_name().into_owned(),
                                     });
                                 }
@@ -166,6 +173,7 @@ pub fn parse_cook_file(content: &str, slug: &str) -> Recipe {
         instructions,
         published,
         favorite,
+        has_cover: false,
     }
 }
 

@@ -3,6 +3,7 @@ use crate::filters;
 use crate::models::{Recipe, RecipeSummary};
 
 const DURATION_MAX: u32 = 255;
+const RECENT: usize = 8;
 
 struct InstructionStep { num: usize, text: String }
 struct InstructionSectionDisplay { title: String, steps: Vec<InstructionStep> }
@@ -12,16 +13,17 @@ struct InstructionSectionDisplay { title: String, steps: Vec<InstructionStep> }
 struct HomeTemplate {
     recent: Vec<RecipeSummary>,
     total_recipes: usize,
-    total_categories: usize,
     first_year: u32,
+    categories: Vec<CategoryTile>,
 }
+
+struct CategoryTile { slug: &'static str, count: usize }
 
 #[derive(Template)]
 #[template(path = "recipes.html")]
 struct RecipesTemplate {
     recipes: Vec<RecipeSummary>,
     search: String,
-    filter_category: String,
     filter_duration: u32,
     filter_favorite: bool,
 }
@@ -40,9 +42,12 @@ struct RecipeTemplate {
 pub fn home(recipes: &[Recipe]) -> askama::Result<String> {
     HomeTemplate {
         total_recipes: recipes.len(),
-        total_categories: recipes.iter().map(|r| &r.category).collect::<std::collections::HashSet<_>>().len(),
+        categories: ["dinner", "baking", "drink", "dessert"].into_iter().filter_map(|slug| {
+            let count = recipes.iter().filter(|r| r.category == slug).count();
+            (count > 0).then_some(CategoryTile { slug, count })
+        }).collect(),
         first_year: recipes.iter().filter_map(|r| r.date_created.get(..4)?.parse().ok()).min().unwrap_or(0),
-        recent: recipes.iter().take(6).map(|r| r.to_summary()).collect(),
+        recent: recipes.iter().take(RECENT).map(|r| r.to_summary()).collect(),
     }.render()
 }
 
@@ -50,7 +55,6 @@ pub fn recipes_page(recipes: &[Recipe]) -> askama::Result<String> {
     RecipesTemplate {
         recipes: recipes.iter().map(|r| r.to_summary()).collect(),
         search: String::new(),
-        filter_category: String::new(),
         filter_duration: DURATION_MAX,
         filter_favorite: false,
     }.render()

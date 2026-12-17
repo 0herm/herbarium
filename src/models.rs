@@ -2,6 +2,9 @@
 pub struct IngredientProps {
     pub ingredient: String,
     pub quantity: String,
+    pub amount: f64,
+    pub amount_end: f64,
+    pub unit: String,
 }
 
 #[derive(Clone, Debug)]
@@ -30,6 +33,7 @@ pub struct Recipe {
     pub instructions: Vec<InstructionSection>,
     pub published: bool,
     pub favorite: bool,
+    pub has_cover: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -41,6 +45,8 @@ pub struct RecipeSummary {
     pub duration: u32,
     pub quantity: String,
     pub favorite: bool,
+    pub has_cover: bool,
+    pub ingredients: String,
 }
 
 impl Recipe {
@@ -53,6 +59,8 @@ impl Recipe {
             duration: self.duration,
             quantity: self.quantity.clone(),
             favorite: self.favorite,
+            has_cover: self.has_cover,
+            ingredients: self.ingredients.iter().flat_map(|s| &s.ingredients).map(|i| i.ingredient.as_str()).collect::<Vec<_>>().join(" "),
         }
     }
 }

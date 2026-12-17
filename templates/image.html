@@ -1,15 +1,15 @@
 {% extends "base.html" %}
 
-{% block title %}Image Converter | Herbivore{% endblock %}
+{% block title %}Bildeverktøy | Herbivore{% endblock %}
 
 {% block content %}
-<div class="min-h-[calc(100vh-var(--h-navbar))] bg-linear-to-b from-background to-muted/10">
+<div class="min-h-[calc(100vh-var(--h-navbar))]">
   <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
 
     <nav class="flex items-center gap-2 text-sm text-muted-foreground mb-6">
       <a href="/" class="hover:text-foreground transition-colors">Hjem</a>
       <svg class="h-4 w-4"><use href="#icon-chevron-right"/></svg>
-      <span class="text-foreground font-medium">Image</span>
+      <span class="text-foreground font-medium">Bildeverktøy</span>
     </nav>
 
     <div class="flex items-center gap-3 mb-8">
@@ -17,8 +17,8 @@
         <svg class="h-6 w-6 text-primary"><use href="#icon-image"/></svg>
       </div>
       <div>
-        <h1 class="text-2xl font-bold text-foreground">Image Converter</h1>
-        <p class="text-sm text-muted-foreground">Convert to WebP · Max 1920px · Quality 82</p>
+        <h1 class="text-2xl font-bold text-foreground">Lag forsidebilde</h1>
+        <p class="text-sm text-muted-foreground">Lagres som WebP, maks 1920 px, kvalitet 82</p>
       </div>
     </div>
 
@@ -29,7 +29,7 @@
       ondrop="event.preventDefault(); this.classList.remove('!border-primary','bg-primary/5'); imgHandleFile(event.dataTransfer.files[0])"
       onclick="document.getElementById('img-file-in').click()">
       <svg class="h-10 w-10 text-muted-foreground mx-auto mb-4"><use href="#icon-upload"/></svg>
-      <p class="text-base font-medium mb-1">Click or drag to add photo</p>
+      <p class="text-base font-medium mb-1">Klikk eller dra inn et bilde</p>
       <p class="text-sm text-muted-foreground">JPG · PNG · WebP · GIF</p>
       <input id="img-file-in" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden"
         onchange="imgHandleFile(this.files[0])">
@@ -48,7 +48,7 @@
       </canvas>
 
       <div class="bg-card rounded-xl border border-border p-5 space-y-4">
-        <p class="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Crop &amp; Focus</p>
+        <p class="text-[13px] font-medium text-muted-foreground">Utsnitt</p>
         <div class="flex items-center gap-4">
           <span class="text-sm text-muted-foreground w-10">Zoom</span>
           <input id="img-zoom-in" type="range" min="1" max="3" step="0.05" value="1"
@@ -58,26 +58,25 @@
           <button onclick="imgResetView()"
             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm hover:bg-accent transition-colors">
             <svg class="h-3.5 w-3.5"><use href="#icon-refresh"/></svg>
-            Reset
+            Tilbakestill
           </button>
         </div>
-        <p class="text-xs text-muted-foreground">Drag to pan · zoom slider to crop</p>
+        <p class="text-xs text-muted-foreground">Dra i bildet for å flytte utsnittet, bruk zoom for å beskjære</p>
       </div>
 
       <div class="bg-card rounded-xl border border-border p-5 space-y-5">
-        <p class="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Preview</p>
+        <p class="text-[13px] font-medium text-muted-foreground">Forhåndsvisning</p>
 
         <div class="space-y-2">
-          <p class="text-xs text-muted-foreground">Recipe page</p>
+          <p class="text-xs text-muted-foreground">Oppskriftsside</p>
           <canvas id="img-hero-canvas" width="960" height="405" class="w-full rounded-xl bg-muted/30"></canvas>
         </div>
 
         <div class="space-y-2">
-          <p class="text-xs text-muted-foreground">Card</p>
+          <p class="text-xs text-muted-foreground">Kort</p>
           <div class="w-48 overflow-hidden bg-card rounded-xl border border-border/50 shadow-sm">
-            <div class="relative aspect-video overflow-hidden bg-muted/30">
+            <div class="relative aspect-[4/3] overflow-hidden bg-muted/30">
               <canvas id="img-card-canvas" width="320" height="180" class="w-full h-full block object-cover"></canvas>
-              <div class="absolute inset-0 bg-linear-to-t from-black/35 via-black/5 to-transparent pointer-events-none"></div>
             </div>
             <div class="px-4 py-3 space-y-2">
               <div class="h-3.5 w-3/4 rounded-full bg-foreground/10"></div>
@@ -100,12 +99,12 @@
         <button id="img-dl-btn" onclick="imgDownload()"
           class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors">
           <svg class="h-4 w-4"><use href="#icon-download"/></svg>
-          <span id="img-dl-label">Download as WebP</span>
+          <span id="img-dl-label">Last ned cover.webp</span>
         </button>
         <button onclick="imgClear()"
           class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-border hover:bg-accent transition-colors font-medium">
           <svg class="h-4 w-4"><use href="#icon-x"/></svg>
-          Remove
+          Fjern
         </button>
       </div>
     </div>
@@ -226,7 +225,7 @@
     var btn = document.getElementById('img-dl-btn');
     var lbl = document.getElementById('img-dl-label');
     btn.disabled = true;
-    lbl.textContent = 'Processing…';
+    lbl.textContent = 'Behandler …';
     var c = getCrop(imgEl.naturalWidth, imgEl.naturalHeight);
     var scale = Math.min(1, 1920 / Math.max(c.cropW, c.cropH));
     var offscreen = document.createElement('canvas');
@@ -242,7 +241,7 @@
         URL.revokeObjectURL(a.href);
       }
       btn.disabled = false;
-      lbl.textContent = 'Download as WebP';
+      lbl.textContent = 'Last ned cover.webp';
     }, 'image/webp', 0.82);
   };
 })();

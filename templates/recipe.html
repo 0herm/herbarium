@@ -12,11 +12,11 @@
   }
 </style>
 
-<div class="hidden print:block" style="font-family: Inter, sans-serif; color: #111;">
+<div class="hidden print:block" style="font-family: Figtree, sans-serif; color: #111;">
   <div style="border-bottom: 2px solid #222; padding-bottom: 8px; margin-bottom: 12px;">
     <h1 style="font-size: 22px; font-weight: 700; margin: 0 0 4px 0; text-transform: capitalize; line-height: 1.2;">{{ recipe.title }}</h1>
     <div style="display: flex; gap: 20px; font-size: 11px; color: #555;">
-      <span>Porsjoner: {{ recipe.quantity }}</span>
+      <span>Porsjoner: <span data-servings-label>{{ recipe.quantity }}</span></span>
       <span>Total tid: {{ recipe.duration|time_long }}</span>
     </div>
   </div>
@@ -31,7 +31,7 @@
         <ul style="margin: 0; padding: 0 0 0 14px; list-style-type: disc;">
           {% for item in section.ingredients %}
           <li style="font-size: 11px; line-height: 1.6; color: #222;">
-            {% if !item.quantity.is_empty() %}<span style="font-weight: 500;">{{ item.quantity }}</span> {% endif %}{{ item.ingredient }}
+            {% if !item.quantity.is_empty() %}<span style="font-weight: 500;"{% if item.amount > 0.0 %} data-amount="{{ item.amount }}"{% if item.amount_end > 0.0 %} data-amount-end="{{ item.amount_end }}"{% endif %} data-unit="{{ item.unit }}"{% endif %}>{{ item.quantity }}</span> {% endif %}{{ item.ingredient }}
           </li>
           {% endfor %}
         </ul>
@@ -56,129 +56,148 @@
   </div>
 </div>
 
-<div class="min-h-screen bg-linear-to-b from-background to-muted/10 print:hidden">
-  <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-12">
+<div class="wrap py-10 sm:py-16 print:hidden">
+  <nav class="flex items-center gap-2 text-sm text-muted-foreground mb-4 min-w-0" aria-label="Brødsmuler">
+    <a href="/" class="link hover:text-foreground">Hjem</a>
+    <svg class="h-4 w-4 shrink-0" aria-hidden="true"><use href="#icon-chevron-right"/></svg>
+    <a href="/recipes" class="link hover:text-foreground">Oppskrifter</a>
+    <svg class="h-4 w-4 shrink-0" aria-hidden="true"><use href="#icon-chevron-right"/></svg>
+    <span class="text-foreground truncate">{{ recipe.title }}</span>
+  </nav>
 
-    <nav class="flex items-center gap-2 text-sm text-muted-foreground mb-6">
-      <a href="/" class="hover:text-foreground transition-colors">Hjem</a>
-      <svg class="h-4 w-4"><use href="#icon-chevron-right"/></svg>
-      <a href="/recipes" class="hover:text-foreground transition-colors">Oppskrifter</a>
-      <svg class="h-4 w-4"><use href="#icon-chevron-right"/></svg>
-      <span class="text-foreground font-medium capitalize truncate max-w-[200px]">{{ recipe.title }}</span>
-    </nav>
-
-    <h1 class="text-2xl sm:text-4xl lg:text-5xl font-bold text-foreground capitalize text-center mb-6 sm:mb-8">{{ recipe.title }}</h1>
-
-    <div class="relative w-full aspect-video sm:aspect-21/9 rounded-2xl overflow-hidden bg-muted/30 mb-6 sm:mb-8 print:hidden shadow-lg">
-      <img src="/covers/{{ recipe.id }}.webp" alt="{{ recipe.title }}"
-        class="w-full h-full object-cover brightness-95 saturate-[1.08] contrast-[1.02]"
-        onerror="this.src='/images/fallback.svg'">
-      <div class="absolute inset-0 bg-linear-to-b from-black/15 via-transparent to-transparent pointer-events-none"></div>
-      <div class="absolute inset-0 bg-linear-to-t from-black/50 via-black/10 to-transparent pointer-events-none"></div>
-    </div>
-
-    <div class="grid grid-cols-3 gap-2 sm:gap-4 mb-8 sm:mb-12">
-      <div class="flex flex-col sm:flex-row items-center gap-2 sm:gap-4 p-3 sm:p-5 rounded-xl bg-card border border-border shadow-sm hover:shadow-md transition-shadow text-center sm:text-left">
-        <div class="p-2 sm:p-3 rounded-lg sm:rounded-xl bg-primary/10 shrink-0"><svg class="h-4 w-4 sm:h-6 sm:w-6 text-primary"><use href="#icon-clock"/></svg></div>
-        <div>
-          <p class="text-xs text-muted-foreground">Total tid</p>
-          <p class="text-sm sm:text-lg font-semibold text-foreground leading-tight">{{ recipe.duration|time_long }}</p>
-        </div>
+  <div class="grid lg:grid-cols-12 gap-6 lg:items-end mb-8 sm:mb-10" data-enter>
+    <h1 class="lg:col-span-8 text-4xl sm:text-6xl">{{ recipe.title }}</h1>
+    <dl class="lg:col-span-4 flex flex-wrap gap-x-10 gap-y-4 lg:justify-end lg:pb-1">
+      <div><dt class="text-[13px] text-muted-foreground">Total tid</dt><dd class="font-medium">{{ recipe.duration|time_long }}</dd></div>
+      <div><dt class="text-[13px] text-muted-foreground">Vanskelighet</dt><dd class="font-medium">{{ recipe.difficulty|difficulty }}</dd></div>
+      <div>
+        <dt class="text-[13px] text-muted-foreground">Porsjoner</dt>
+        <dd class="inline-flex items-center rounded-full border border-border mt-0.5">
+          <button type="button" data-servings-step="-1" class="hidden h-10 w-10 place-items-center rounded-full hover:bg-foreground/5 cursor-pointer text-lg" aria-label="Færre porsjoner">−</button>
+          <span class="font-medium min-w-6 px-1 text-center" data-servings-label aria-live="polite">{{ recipe.quantity }}</span>
+          <button type="button" data-servings-step="1" class="hidden h-10 w-10 place-items-center rounded-full hover:bg-foreground/5 cursor-pointer text-lg" aria-label="Flere porsjoner">+</button>
+        </dd>
       </div>
-      <div class="flex flex-col sm:flex-row items-center gap-2 sm:gap-4 p-3 sm:p-5 rounded-xl bg-card border border-border shadow-sm hover:shadow-md transition-shadow text-center sm:text-left">
-        <div class="p-2 sm:p-3 rounded-lg sm:rounded-xl bg-primary/10 shrink-0"><svg class="h-4 w-4 sm:h-6 sm:w-6 text-primary"><use href="#icon-gauge"/></svg></div>
-        <div>
-          <p class="text-xs text-muted-foreground">Vanskelighet</p>
-          <p class="text-sm sm:text-lg font-semibold text-foreground capitalize leading-tight">{{ recipe.difficulty|difficulty }}</p>
-        </div>
-      </div>
-      <div class="flex flex-col sm:flex-row items-center gap-2 sm:gap-4 p-3 sm:p-5 rounded-xl bg-card border border-border shadow-sm hover:shadow-md transition-shadow text-center sm:text-left">
-        <div class="p-2 sm:p-3 rounded-lg sm:rounded-xl bg-primary/10 shrink-0"><svg class="h-4 w-4 sm:h-6 sm:w-6 text-primary"><use href="#icon-users"/></svg></div>
-        <div>
-          <p class="text-xs text-muted-foreground">Porsjoner</p>
-          <p class="text-sm sm:text-lg font-semibold text-foreground leading-tight">{{ recipe.quantity }}</p>
-        </div>
-      </div>
-    </div>
+    </dl>
+  </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-12">
+  {% if recipe.has_cover %}
+  <div class="w-full aspect-[4/3] sm:aspect-[21/9] rounded-lg overflow-hidden bg-muted mb-12 sm:mb-16">
+    <img src="/covers/{{ recipe.id }}.webp" alt="{{ recipe.title }}" data-enter-media class="w-full h-full object-cover">
+  </div>
+  {% else %}
+  <div class="w-full aspect-[21/9] max-h-64 rounded-lg bg-muted mb-12 sm:mb-16 grid place-items-center text-primary">
+    <svg class="h-1/3 w-auto aspect-square" aria-hidden="true"><use href="#icon-cat-{{ recipe.category }}"/></svg>
+  </div>
+  {% endif %}
 
-      <aside class="lg:col-span-1">
-        <div class="sticky top-24">
-          <div class="bg-card rounded-xl border border-border p-4 sm:p-6 shadow-sm">
-            <div class="flex items-center gap-2 mb-5 sm:mb-6">
-              <div class="p-2 rounded-lg bg-primary/10"><svg class="h-5 w-5 text-primary"><use href="#icon-leaf"/></svg></div>
-              <h2 class="text-xl font-semibold">Ingredienser</h2>
-            </div>
-            <div class="space-y-6">
-              {% for section in recipe.ingredients %}
-              <div>
-                {% if !section.title.is_empty() %}
-                <h3 class="font-semibold uppercase tracking-wide text-foreground mb-3 text-sm">{{ section.title }}</h3>
-                {% endif %}
-                <ul class="space-y-2">
-                  {% for item in section.ingredients %}
-                  <li class="flex items-start gap-3 text-sm">
-                    <span class="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0"></span>
-                    <span class="text-foreground diagonal-fractions">
-                      {% if !item.quantity.is_empty() %}<span class="font-medium">{{ item.quantity }}</span> {% endif %}{{ item.ingredient }}
-                    </span>
-                  </li>
-                  {% endfor %}
-                </ul>
-                {% if !loop.last %}
-                <div class="h-px bg-border mt-4"></div>
-                {% endif %}
-              </div>
-              {% endfor %}
-            </div>
-          </div>
-        </div>
-      </aside>
-
-      <div class="lg:col-span-2">
-        <div class="bg-card rounded-xl border border-border p-4 sm:p-6 lg:p-8 shadow-sm">
-          <div class="flex items-center gap-2 mb-5 sm:mb-6">
-            <div class="p-2 rounded-lg bg-primary/10"><svg class="h-5 w-5 text-primary"><use href="#icon-chef-hat"/></svg></div>
-            <h2 class="text-xl font-semibold">Fremgangsmåte</h2>
-          </div>
-          <div class="space-y-0">
-            {% for section in instruction_sections %}
-            <div {% if !loop.first %}class="mt-6"{% endif %}>
-              {% if !section.title.is_empty() %}
-              <h3 class="text-sm font-semibold uppercase tracking-wide text-muted-foreground mb-3">{{ section.title }}</h3>
-              {% endif %}
-              {% for step in section.steps %}
-              <div class="flex gap-4 mb-4">
-                <span class="shrink-0 w-8 h-8 rounded-full bg-primary/10 text-primary font-semibold flex items-center justify-center text-sm">{{ step.num }}</span>
-                <p class="text-foreground leading-relaxed pt-1">{{ step.text }}</p>
-              </div>
-              {% endfor %}
-            </div>
-            {% endfor %}
-          </div>
-        </div>
-
-        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mt-8 pt-8 border-t border-border">
-          <div class="flex flex-wrap gap-4 text-sm text-muted-foreground">
-            <div class="flex items-center gap-2">
-              <svg class="h-4 w-4"><use href="#icon-calendar"/></svg>
-              <span>Opprettet: {{ recipe.date_created|format_date }}</span>
-            </div>
-            {% if recipe.date_created != recipe.date_updated %}
-            <div class="flex items-center gap-2">
-              <svg class="h-4 w-4"><use href="#icon-refresh"/></svg>
-              <span>Oppdatert: {{ recipe.date_updated|format_date }}</span>
-            </div>
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-6">
+    <aside class="lg:col-span-4">
+      <div class="lg:sticky lg:top-28 bg-card border border-border rounded-lg p-6">
+        <h2 class="text-3xl mb-6">Ingredienser</h2>
+        <div class="space-y-6">
+          {% for section in recipe.ingredients %}
+          <div>
+            {% if !section.title.is_empty() %}
+            <h3 class="font-medium mb-2">{{ section.title }}</h3>
             {% endif %}
+            <ul>
+              {% for item in section.ingredients %}
+              <li class="border-b border-border last:border-0">
+                <label class="flex items-start gap-3 py-2.5 cursor-pointer has-checked:text-muted-foreground has-checked:line-through">
+                  <input type="checkbox" class="mt-1 h-4 w-4 shrink-0 accent-primary">
+                  <span>{% if !item.quantity.is_empty() %}<span class="font-medium"{% if item.amount > 0.0 %} data-amount="{{ item.amount }}"{% if item.amount_end > 0.0 %} data-amount-end="{{ item.amount_end }}"{% endif %} data-unit="{{ item.unit }}"{% endif %}>{{ item.quantity }}</span> {% endif %}{{ item.ingredient }}</span>
+                </label>
+              </li>
+              {% endfor %}
+            </ul>
           </div>
-          <button onclick="window.print()" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border hover:bg-accent transition-colors text-sm font-medium print:hidden">
-            <svg class="h-4 w-4"><use href="#icon-printer"/></svg>
-            Skriv ut oppskrift
-          </button>
+          {% endfor %}
         </div>
+      </div>
+    </aside>
+
+    <div class="lg:col-start-6 lg:col-span-7">
+      <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+        <h2 class="text-3xl">Fremgangsmåte</h2>
+        <label id="wake" class="hidden items-center gap-2.5 text-[15px] cursor-pointer select-none">
+          <input type="checkbox" class="h-4 w-4 accent-primary" onchange="toggleWake(this.checked)">
+          Hold skjermen på
+        </label>
+      </div>
+      {% for section in instruction_sections %}
+      <div {% if !loop.first %}class="mt-10"{% endif %}>
+        {% if !section.title.is_empty() %}
+        <h3 class="font-medium mb-3">{{ section.title }}</h3>
+        {% endif %}
+        <ol>
+          {% for step in section.steps %}
+          <li class="border-b border-border last:border-0">
+            <label class="flex gap-5 py-4 cursor-pointer transition-opacity has-checked:opacity-45 has-focus-visible:outline-2 has-focus-visible:outline-ring has-focus-visible:outline-offset-2">
+              <input type="checkbox" class="sr-only" aria-label="Steg {{ step.num }} ferdig">
+              <span class="shrink-0 w-8 font-display text-2xl leading-7 text-primary">{{ step.num }}</span>
+              <span class="text-[17px] leading-7 max-w-[62ch]">{{ step.text }}</span>
+            </label>
+          </li>
+          {% endfor %}
+        </ol>
+      </div>
+      {% endfor %}
+
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mt-12 pt-6 border-t border-border">
+        <p class="text-sm text-muted-foreground">
+          Lagt til {{ recipe.date_created|format_date }}{% if recipe.date_created != recipe.date_updated %}, oppdatert {{ recipe.date_updated|format_date }}{% endif %}
+        </p>
+        <button onclick="window.print()" class="btn btn-secondary">
+          <svg class="h-4 w-4" aria-hidden="true"><use href="#icon-printer"/></svg>
+          Skriv ut oppskriften
+        </button>
       </div>
     </div>
   </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var labels = document.querySelectorAll('[data-servings-label]');
+    var text = labels[0].textContent.trim();
+    var base = parseFloat(text.replace(',', '.'));
+    if (!(base > 0)) return;
+    var suffix = text.replace(/^[\d.,]+\s*/, '');
+    var n = base;
+    function fmt(x) {
+      if (x >= 10) return String(Math.round(x));
+      if (x >= 1) return String(Math.round(x * 2) / 2).replace('.', ',');
+      return { 0: '1/8', 1: '1/4', 2: '1/2', 3: '3/4', 4: '1' }[Math.round(x * 4)];
+    }
+    function render() {
+      labels.forEach(function (el) { el.textContent = fmt(n) + (suffix ? (/^[a-zA-Z]{1,2}$/.test(suffix) ? '' : ' ') + suffix : ''); });
+      document.querySelectorAll('[data-amount]').forEach(function (el) {
+        var d = el.dataset, f = n / base;
+        if (d.orig === undefined) d.orig = el.textContent;
+        if (n === base) { el.textContent = d.orig; return; }
+        var from = fmt(d.amount * f), to = d.amountEnd ? fmt(d.amountEnd * f) : from;
+        el.textContent = from + (to !== from ? '-' + to : '') + (d.unit ? ' ' + d.unit : '');
+      });
+    }
+    document.querySelectorAll('[data-servings-step]').forEach(function (btn) {
+      btn.classList.replace('hidden', 'grid');
+      btn.addEventListener('click', function () { n = Math.max(1, n + Number(btn.dataset.servingsStep)); render(); });
+    });
+  })();
+
+  var wakeLock = null;
+  async function toggleWake(on) {
+    try {
+      if (on) wakeLock = await navigator.wakeLock.request('screen');
+      else if (wakeLock) { await wakeLock.release(); wakeLock = null; }
+    } catch (e) { document.querySelector('#wake input').checked = false; }
+  }
+  if ('wakeLock' in navigator) document.getElementById('wake').classList.replace('hidden', 'flex');
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && document.querySelector('#wake input').checked) toggleWake(true);
+  });
+</script>
 {% endblock %}
